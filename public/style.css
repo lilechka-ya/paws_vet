@@ -1,0 +1,26 @@
+.custom-carousel {
+  max-width: 800px;
+}
+
+.carousel-slide-box {
+  height: 400px;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.nav-border {
+  border-bottom: 1px solid #800020;
+}
+
+.btn-burgundy {
+    color: #800020;                
+    border: 1px solid #800020;   
+    background-color: transparent; /* Прозрачный фон по умолчанию */
+    transition: all 0.25s ease-in-out; 
+}
+
+.btn-burgundy:hover {
+    background-color: #800020;     
+    border-color: #800020;     
+    color: #e0e0e0;         
+}
