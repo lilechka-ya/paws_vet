@@ -1,0 +1,45 @@
+    <%- include('nav') %>
+
+    <div class="container my-5" style="max-width: 500px;">
+        <h3 class="text-center">Авторизация</h3>
+        <form class="row g-3 needs-validation" novalidate>
+        <div class="mb-3">
+            <label for="login" class="form-label">Логин</label>
+            <div class="input-group has-validation">
+            <input type="text" class="form-control" id="login" required>
+            <div class="invalid-feedback">
+                Введите логин.
+            </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Пароль</label>
+            <div class="input-group has-validation">
+            <input type="password" class="form-control" id="password" required>
+            <div class="invalid-feedback">
+                Введите пароль.
+            </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <button class="btn btn-burgundy w-100" type="submit">Войти</button>
+        </div>
+        </form>
+    </div>
+    <script>
+        const forms = document.querySelectorAll('.needs-validation')
+
+        Array.from(forms).forEach(form => {
+            form.addEventListener('submit', event => {
+
+                if (!form.checkValidity()) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                }
+
+                form.classList.add('was-validated')
+                }, false)
+        })
+    </script>
+</body>
+</html>

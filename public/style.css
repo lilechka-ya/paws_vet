@@ -15,7 +15,6 @@
 .btn-burgundy {
     color: #800020;                
     border: 1px solid #800020;   
-    background-color: transparent; /* Прозрачный фон по умолчанию */
     transition: all 0.25s ease-in-out; 
 }
 

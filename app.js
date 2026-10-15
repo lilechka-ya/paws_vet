@@ -21,6 +21,14 @@ app.get('/contacts', (req, res) => {
     res.render('contacts', { title: 'Контакты' });
 });
 
+app.get('/register', (req, res) => {
+    res.render('register', { title: 'Регистрация' });
+});
+
+app.get('/auth', (req, res) => {
+    res.render('auth', { title: 'Авторизация' });
+});
+
 app.listen(PORT, () => {
   console.log(`Сервер запущен на http://localhost:${PORT}`);
 });

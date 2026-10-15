@@ -1,0 +1,110 @@
+    <%- include('nav') %>
+
+    <div class="container my-5" style="max-width: 500px;">
+        <h3 class="text-center">Регистрация</h3>
+        <form class="row g-3 needs-validation" novalidate>
+        <div class="mb-3">
+            <label for="name" class="form-label">Имя</label>
+            <input type="text" class="form-control" id="name" pattern="^[а-яА-ЯёЁ\s\-]+$" required>
+            <div class="valid-feedback">
+            Обязательное поле (только кириллица, пробелы и тире)
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="surname" class="form-label">Фамилия</label>
+            <input type="text" class="form-control" id="surname" pattern="^[а-яА-ЯёЁ\s\-]+$" required>
+            <div class="valid-feedback">
+            Обязательное поле (только кириллица, пробелы и тире)
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="patronomic" class="form-label">Отчество(необязательно)</label>
+            <div class="input-group has-validation">
+            <input type="text" class="form-control" id="patronomic" pattern="^[а-яА-ЯёЁ\s\-]+$">
+            <div class="invalid-feedback">
+                Разрешены только кириллица, пробелы и тире.
+            </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="login" class="form-label">Логин</label>
+            <div class="input-group has-validation">
+            <input type="text" class="form-control" id="login" pattern="^[a-zA-Z0-9\-]+$" required>
+            <div class="invalid-feedback">
+                Обязательное поле (только латиница, цифры и тире).
+            </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <div class="input-group has-validation">
+            <input type="email" class="form-control" id="email" required>
+            <div class="invalid-feedback">
+                Введите корректный email.
+            </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Пароль</label>
+            <div class="input-group has-validation">
+            <input type="password" class="form-control" id="password" minlength="6" required>
+            <div class="invalid-feedback">
+                Обязательное поле. Минимум 6 символов.
+            </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="password_repeat" class="form-label">Повторите пароль</label>
+            <div class="input-group has-validation">
+            <input type="password" class="form-control" id="password_repeat" required>
+            <div class="invalid-feedback">
+                Пароли должны совпадать
+            </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+            <input class="form-check-input" type="checkbox" value="" id="invalidCheck" required>
+            <label class="form-check-label" for="invalidCheck">
+                Согласен с правилами регистрации
+            </label>
+            <div class="invalid-feedback">
+                Необходимо согласиться с правилами.
+            </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <button class="btn btn-burgundy w-100" type="submit">Зарегистрироваться</button>
+        </div>
+        </form>
+    </div>
+    <script>
+        const forms = document.querySelectorAll('.needs-validation')
+        const password = document.getElementById('password');
+        const passwordRepeat = document.getElementById('password_repeat');
+
+        Array.from(forms).forEach(form => {
+            form.addEventListener('submit', event => {
+                if (password.value !== passwordRepeat.value) {
+                    passwordRepeat.setCustomValidity('Пароли не совпадают');
+                } else {
+                    passwordRepeat.setCustomValidity('');
+                }
+
+                if (!form.checkValidity()) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                }
+
+                form.classList.add('was-validated')
+                }, false)
+
+                passwordRepeat.addEventListener('input', () => {
+                    if (password.value === passwordRepeat.value) {
+                        passwordRepeat.setCustomValidity('');
+                    }
+                });
+        })
+    </script>
+</body>
+</html>
