@@ -23,3 +23,180 @@
     border-color: #800020;     
     color: #e0e0e0;         
 }
+
+/* Одинаковая высота для всех картинок в каталоге */
+.catalog-img {
+    height: 220px;
+    object-fit: cover;
+}
+
+/* Каталог услуг и общие элементы страниц */
+html, body {
+    min-height: 100%;
+}
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: #342a2a;
+}
+body > main, body > .container {
+    flex: 1 0 auto;
+}
+.page-title {
+    color: #4f202b;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+}
+.eyebrow {
+    color: #800020;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .16em;
+}
+.catalog-toolbar {
+    padding: 1.25rem;
+    border: 1px solid #f0e4e5;
+    border-radius: 16px;
+    background: #fffafa;
+}
+.catalog-toolbar .form-label {
+    font-weight: 600;
+    color: #513833;
+}
+.catalog-toolbar .form-select {
+    border-color: #e3d4d6;
+    min-height: 44px;
+}
+.service-card {
+    overflow: hidden;
+    border: 1px solid #f0e5e5;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(65, 25, 35, .045);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.service-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(65, 25, 35, .10);
+}
+.catalog-img {
+    width: 100%;
+    height: 225px;
+    object-fit: cover;
+    background: #f7eeee;
+}
+.service-card-image-link {
+    display: block;
+    overflow: hidden;
+}
+.service-category {
+    display: inline-block;
+    width: fit-content;
+    padding: .3rem .65rem;
+    border-radius: 999px;
+    background: #f8edef;
+    color: #800020;
+    font-size: .78rem;
+    font-weight: 650;
+}
+.service-price {
+    color: #800020;
+    font-size: 1.25rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+.empty-catalog {
+    border: 1px dashed #d9c3c7;
+    border-radius: 16px;
+    background: #fffafa;
+}
+.service-detail-image {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    min-height: 300px;
+    object-fit: cover;
+    border-radius: 20px;
+    background: #f7eeee;
+    box-shadow: 0 12px 35px rgba(65, 25, 35, .08);
+}
+.service-detail-price {
+    color: #800020;
+    font-size: 2rem;
+    font-weight: 800;
+}
+.service-specifications {
+    padding: .25rem 1rem;
+    border: 1px solid #f0e3e5;
+    border-radius: 14px;
+    background: #fffafa;
+}
+.specification-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .9rem 0;
+    border-bottom: 1px solid #f0e3e5;
+}
+.specification-row:last-child {
+    border-bottom: 0;
+}
+.specification-label {
+    color: #76676a;
+}
+.specification-row strong {
+    text-align: right;
+}
+.service-description {
+    line-height: 1.75;
+    white-space: pre-line;
+}
+.site-footer {
+    flex-shrink: 0;
+    margin-top: 3rem;
+    color: #fff7f7;
+    background: #3d2027;
+}
+.footer-brand {
+    display: inline-block;
+    margin-bottom: .45rem;
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+.footer-brand:hover, .footer-link:hover {
+    color: #f0c8d0;
+}
+.footer-heading {
+    margin-bottom: .5rem;
+    color: #fff;
+    font-weight: 700;
+}
+.footer-link {
+    display: block;
+    width: fit-content;
+    margin: .3rem 0;
+    color: #f2dfe2;
+    text-decoration: none;
+}
+.footer-muted {
+    color: #d5c1c5;
+    font-size: .9rem;
+}
+.footer-divider {
+    border-color: rgba(255,255,255,.2);
+}
+
+
+/* Главная: оставляем свободное пространство между слайдером и футером */
+.home-main {
+    flex: 1 0 auto;
+    padding-bottom: 3rem;
+}
+.home-main > figure {
+    margin-bottom: 2rem;
+}
+.home-main .custom-carousel {
+    margin-bottom: 1rem;
+}

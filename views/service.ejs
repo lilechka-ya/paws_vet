@@ -1,0 +1,45 @@
+<%- include('nav') %>
+
+<main class="container my-5 flex-grow-1">
+    <nav aria-label="Навигация" class="mb-4">
+        <a href="/catalog" class="text-decoration-none text-muted">Каталог услуг</a>
+        <span class="text-muted mx-2">/</span>
+        <span><%= service.name %></span>
+    </nav>
+
+    <div class="row g-5 align-items-start service-detail">
+        <div class="col-12 col-lg-6">
+            <img src="<%= service.image %>" class="service-detail-image" alt="<%= service.name %>">
+        </div>
+        <div class="col-12 col-lg-6">
+            <span class="service-category"><%= service.category_name %></span>
+            <h1 class="page-title mt-2 mb-3"><%= service.name %></h1>
+            <p class="service-detail-price mb-4"><%= Number(service.price).toLocaleString('ru-RU') %> ₽</p>
+
+            <div class="service-specifications mb-4">
+                <div class="specification-row">
+                    <span class="specification-label">Длительность</span>
+                    <strong><%= service.duration_minutes %> мин.</strong>
+                </div>
+                <div class="specification-row">
+                    <span class="specification-label">Специалист</span>
+                    <strong><%= service.employee_name %></strong>
+                </div>
+                <div class="specification-row">
+                    <span class="specification-label">Категория</span>
+                    <strong><%= service.category_name %></strong>
+                </div>
+            </div>
+
+            <h2 class="h5 mb-2">Об услуге</h2>
+            <p class="service-description"><%= service.description %></p>
+            <a href="/contacts" class="btn btn-burgundy btn-lg mt-3">Записаться на услугу</a>
+            <p class="small text-muted mt-3">Для записи свяжитесь с нами или посетите ветеринарный центр.</p>
+        </div>
+    </div>
+</main>
+
+<%- include('footer') %>
+<script src="/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

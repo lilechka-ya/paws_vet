@@ -30,15 +30,17 @@
                     <a class="nav-link" href="/catalog">Каталог</a>
                     <a class="nav-link" href="/contacts">Контакты</a>
                     
-                    <div class="d-flex gap-2 ms-lg-2">
-                        <a  href="/auth">
-                            <button class="btn btn-burgundy btn-sm" type="button">Вход</button>
-                        </a>
-
-                        <a  href="/register">
-                            <button class="btn btn-burgundy btn-sm" type="button" href="/register">Регистрация</button>
-                        </a>                    
-                    </div>
+                    <% if (user) { %>
+                        <!-- Для АВТОРИЗОВАННОГО пользователя -->
+                        <a class="nav-link" href="/profile">Личный кабинет (<%= user.name %>)</a>
+                        <a class="btn btn-burgundy btn-sm" href="/logout">Выйти</a>
+                    <% } else { %>
+                        <!-- Для НЕАВТОРИЗОВАННОГО пользователя -->
+                        <div class="d-flex gap-2 ms-lg-2">
+                            <a class="btn btn-burgundy btn-sm" href="/auth">Вход</a>
+                            <a class="btn btn-burgundy btn-sm" href="/register">Регистрация</a>
+                        </div>
+                    <% } %>
                 </div>
             </div>
 

@@ -18,9 +18,9 @@
             </div>
         </div>
         <div class="mb-3">
-            <label for="patronomic" class="form-label">Отчество(необязательно)</label>
+            <label for="patronymic" class="form-label">Отчество(необязательно)</label>
             <div class="input-group has-validation">
-            <input type="text" class="form-control" id="patronomic" pattern="^[а-яА-ЯёЁ\s\-]+$">
+            <input type="text" class="form-control" id="patronymic" pattern="^[а-яА-ЯёЁ\s\-]+$">
             <div class="invalid-feedback">
                 Разрешены только кириллица, пробелы и тире.
             </div>
@@ -79,32 +79,68 @@
         </form>
     </div>
     <script>
-        const forms = document.querySelectorAll('.needs-validation')
+        const forms = document.querySelectorAll('.needs-validation');
         const password = document.getElementById('password');
         const passwordRepeat = document.getElementById('password_repeat');
 
         Array.from(forms).forEach(form => {
-            form.addEventListener('submit', event => {
+            // Добавляем async перед event
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault(); // Отменяем стандартную отправку
+
+                // 1. Проверка совпадения паролей
                 if (password.value !== passwordRepeat.value) {
                     passwordRepeat.setCustomValidity('Пароли не совпадают');
                 } else {
                     passwordRepeat.setCustomValidity('');
                 }
 
+                // 2. Валидация Bootstrap
                 if (!form.checkValidity()) {
-                    event.preventDefault()
-                    event.stopPropagation()
+                    event.stopPropagation();
+                    form.classList.add('was-validated');
+                    return; // Если есть ошибки, прерываем выполнение и не отправляем fetch
                 }
 
-                form.classList.add('was-validated')
-                }, false)
+                form.classList.add('was-validated');
 
-                passwordRepeat.addEventListener('input', () => {
-                    if (password.value === passwordRepeat.value) {
-                        passwordRepeat.setCustomValidity('');
+                const formData = {
+                    name: document.getElementById('name').value,
+                    surname: document.getElementById('surname').value,
+                    patronymic: document.getElementById('patronymic').value,
+                    login: document.getElementById('login').value,
+                    email: document.getElementById('email').value,
+                    password: password.value
+                };
+
+                // 4. Отправка в Express на /register
+                try {
+                    const response = await fetch('/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(formData)
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        alert('Регистрация прошла успешно!');
+                        window.location.href = '/auth'; // Перенаправление на авторизацию
+                    } else {
+                        alert(result.error || 'Ошибка при регистрации');
                     }
-                });
-        })
+                } catch (err) {
+                    console.error('Ошибка сети:', err);
+                    alert('Не удалось связаться с сервером');
+                }
+            });
+
+            passwordRepeat.addEventListener('input', () => {
+                if (password.value === passwordRepeat.value) {
+                    passwordRepeat.setCustomValidity('');
+                }
+            });
+        });
     </script>
 </body>
 </html>

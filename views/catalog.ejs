@@ -1,7 +1,66 @@
-    <%- include('nav') %>
+<%- include('nav') %>
 
-    <div>
-        <h3 class="text-center">Каталог услуг</h3>
+<main class="container my-5 flex-grow-1">
+    <div class="text-center mb-4">
+        <p class="eyebrow mb-2">ЗАБОТА О ПИТОМЦАХ</p>
+        <h1 class="page-title">Каталог услуг</h1>
+        <p class="text-muted">Выберите услугу, а мы позаботимся о вашем любимце.</p>
     </div>
+
+    <form class="catalog-toolbar row g-3 align-items-end mb-4" method="GET" action="/catalog">
+        <div class="col-12 col-md-5">
+            <label for="category" class="form-label">Категория</label>
+            <select class="form-select" id="category" name="category" onchange="this.form.submit()">
+                <option value="">Все категории</option>
+                <% categories.forEach(category => { %>
+                    <option value="<%= category.id %>" <%= Number(selectedCategory) === category.id ? 'selected' : '' %>><%= category.name %></option>
+                <% }) %>
+            </select>
+        </div>
+        <div class="col-12 col-md-5">
+            <label for="sort" class="form-label">Сортировать</label>
+            <select class="form-select" id="sort" name="sort" onchange="this.form.submit()">
+                <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Сначала новые</option>
+                <option value="name" <%= sort === 'name' ? 'selected' : '' %>>По названию: А–Я</option>
+                <option value="price_asc" <%= sort === 'price_asc' ? 'selected' : '' %>>Сначала дешевле</option>
+                <option value="price_desc" <%= sort === 'price_desc' ? 'selected' : '' %>>Сначала дороже</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2">
+            <a class="btn btn-outline-secondary w-100" href="/catalog">Сбросить</a>
+        </div>
+    </form>
+
+    <% if (services.length) { %>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+            <% services.forEach(service => { %>
+                <div class="col">
+                    <article class="card service-card h-100">
+                        <a href="/services/<%= service.id %>" class="service-card-image-link">
+                            <img src="<%= service.image %>" class="catalog-img card-img-top" alt="<%= service.name %>">
+                        </a>
+                        <div class="card-body d-flex flex-column">
+                            <span class="service-category"><%= service.category_name %></span>
+                            <h2 class="card-title h5 mt-2"><%= service.name %></h2>
+                            <div class="mt-auto d-flex justify-content-between align-items-center pt-3">
+                                <span class="service-price"><%= Number(service.price).toLocaleString('ru-RU') %> ₽</span>
+                                <a href="/services/<%= service.id %>" class="btn btn-burgundy">Подробнее</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            <% }) %>
+        </div>
+    <% } else { %>
+        <div class="empty-catalog text-center py-5">
+            <h2 class="h4">В этой категории пока нет услуг</h2>
+            <p class="text-muted">Выберите другую категорию или посмотрите весь каталог.</p>
+            <a href="/catalog" class="btn btn-burgundy">Все услуги</a>
+        </div>
+    <% } %>
+</main>
+
+<%- include('footer') %>
+<script src="/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

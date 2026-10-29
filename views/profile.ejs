@@ -1,0 +1,14 @@
+<%- include('nav') %>
+
+    <div class="container my-5 text-center">
+        <h2>Личный кабинет</h2>
+        <p class="lead">Здравствуйте, <strong><%= user.name %></strong>!</p>
+        <p>Ваш логин: <code><%= user.login %></code></p>
+        <p>Ваша роль: <span class="badge bg-primary"><%= user.role %></span></p>
+        
+        <a href="/logout" class="btn btn-burgundy mt-3">Выйти из аккаунта</a>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

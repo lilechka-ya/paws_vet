@@ -2,7 +2,7 @@
 
     <div class="container my-5" style="max-width: 500px;">
         <h3 class="text-center">Авторизация</h3>
-        <form class="row g-3 needs-validation" novalidate>
+        <form id="authForm" class="row g-3 needs-validation" novalidate>
         <div class="mb-3">
             <label for="login" class="form-label">Логин</label>
             <div class="input-group has-validation">
@@ -27,19 +27,46 @@
         </form>
     </div>
     <script>
-        const forms = document.querySelectorAll('.needs-validation')
+        const form = document.getElementById('authForm');
 
-        Array.from(forms).forEach(form => {
-            form.addEventListener('submit', event => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault(); // Отменяем перезагрузку страницы
 
-                if (!form.checkValidity()) {
-                    event.preventDefault()
-                    event.stopPropagation()
+            // Валидация незаполненных полей Bootstrap
+            if (!form.checkValidity()) {
+                event.stopPropagation();
+                form.classList.add('was-validated');
+                return;
+            }
+
+            form.classList.add('was-validated');
+
+            // Сбор данных из формы
+            const authData = {
+                login: document.getElementById('login').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                const response = await fetch('/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(authData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(`Добро пожаловать, ${result.user.name}!`);
+                    window.location.href = '/profile'; // Переход в личный кабинет
+                } else {
+                    alert(result.error || 'Ошибка входа');
                 }
-
-                form.classList.add('was-validated')
-                }, false)
-        })
-    </script>
+            } catch (err) {
+                console.error('Ошибка сети:', err);
+                alert('Не удалось связаться с сервером.');
+            }
+        });
+        </script>
 </body>
 </html>
