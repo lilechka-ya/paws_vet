@@ -44,6 +44,7 @@ app.use(session({
 // Промежуточное ПО (middleware) Express: пробрасываем данные пользователя во все EJS-шаблоны
 app.use((req, res, next) => {
     res.locals.user = req.session.user || null;
+    res.locals.cartCount = (req.session.cart || []).length;
     next();
 });
 
@@ -99,6 +100,137 @@ app.get('/services/:id', async (req, res) => {
     } catch (error) {
         console.error('Ошибка загрузки услуги:', error);
         res.status(500).send('Не удалось загрузить услугу. Проверьте структуру базы данных.');
+    }
+});
+
+
+// Корзина хранится в сессии пользователя: отдельная таблица для неё не нужна.
+app.get('/cart', async (req, res) => {
+    try {
+        const ids = req.session.cart || [];
+        const services = ids.length
+            ? await db.any(
+                `SELECT id, name, price, image, duration_minutes
+                 FROM services WHERE id = ANY($1::int[]) ORDER BY name`,
+                [ids]
+              )
+            : [];
+        const total = services.reduce((sum, item) => sum + Number(item.price), 0);
+        res.render('cart', { title: 'Корзина', services, total });
+    } catch (error) {
+        console.error('Ошибка загрузки корзины:', error);
+        res.status(500).send('Не удалось загрузить корзину.');
+    }
+});
+
+app.post('/cart/add/:id', async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const service = await db.oneOrNone('SELECT id FROM services WHERE id = $1', [id]);
+        if (!service) return res.status(404).send('Услуга не найдена.');
+        req.session.cart = req.session.cart || [];
+        if (!req.session.cart.includes(id)) req.session.cart.push(id);
+        res.redirect('/cart');
+    } catch (error) {
+        console.error('Ошибка добавления услуги:', error);
+        res.status(500).send('Не удалось добавить услугу в корзину.');
+    }
+});
+
+app.post('/cart/remove/:id', (req, res) => {
+    const id = Number(req.params.id);
+    req.session.cart = (req.session.cart || []).filter(serviceId => serviceId !== id);
+    res.redirect('/cart');
+});
+
+app.post('/cart/clear', (req, res) => {
+    req.session.cart = [];
+    res.redirect('/cart');
+});
+
+// Оформление заявки. Для создания заявки пользователь должен войти в аккаунт.
+app.post('/cart/checkout', async (req, res) => {
+    if (!req.session.user) {
+        return res.status(401).json({ error: 'Для оформления заявки необходимо войти в аккаунт.' });
+    }
+
+    const { date, time, breed, reason, password } = req.body;
+    const ids = req.session.cart || [];
+    if (!ids.length) return res.status(400).json({ error: 'Корзина пуста.' });
+    if (!date || !time || !breed || !reason || !password) {
+        return res.status(400).json({ error: 'Заполните все поля формы.' });
+    }
+
+    const start = new Date(`${date}T${time}:00`);
+    if (Number.isNaN(start.getTime()) || start <= new Date()) {
+        return res.status(400).json({ error: 'Выберите дату и время в будущем.' });
+    }
+
+    try {
+        const user = await db.oneOrNone('SELECT id, password FROM users WHERE id = $1', [req.session.user.id]);
+        if (!user) return res.status(401).json({ error: 'Пользователь не найден. Войдите повторно.' });
+
+        const passwordCheck = await verifyPassword(password, user.password);
+        if (!passwordCheck || !passwordCheck.valid) {
+            return res.status(400).json({ error: 'Неверный пароль. Проверьте введённые данные.' });
+        }
+
+        const services = await db.any(
+            `SELECT id, name, duration_minutes FROM services
+             WHERE id = ANY($1::int[]) ORDER BY array_position($1::int[], id)`,
+            [ids]
+        );
+        if (services.length !== ids.length) {
+            return res.status(400).json({ error: 'Одна или несколько услуг больше недоступны. Обновите корзину.' });
+        }
+
+        await db.tx(async t => {
+            // Услуги из одной корзины планируются последовательно.
+            let currentStart = new Date(start);
+            for (const service of services) {
+                const duration = Number(service.duration_minutes);
+                if (!Number.isFinite(duration) || duration <= 0) {
+                    throw new Error(`Для услуги «${service.name}» не указана корректная длительность.`);
+                }
+                const currentEnd = new Date(currentStart.getTime() + duration * 60000);
+
+                const conflict = await t.oneOrNone(
+                    `SELECT id FROM appointments
+                     WHERE service_id = $1
+                       AND status <> 'cancelled'
+                       AND start_at < $3
+                       AND end_at > $2
+                     LIMIT 1`,
+                    [service.id, currentStart, currentEnd]
+                );
+                if (conflict) {
+                    const err = new Error(`Услуга «${service.name}» уже занята на выбранное время. Выберите другое время.`);
+                    err.code = 'TIME_CONFLICT';
+                    throw err;
+                }
+
+                await t.none(
+                    `INSERT INTO appointments
+                     (user_id, service_id, start_at, end_at, pet_breed, reason, status)
+                     VALUES ($1, $2, $3, $4, $5, $6, 'new')`,
+                    [user.id, service.id, currentStart, currentEnd, breed, reason.trim()]
+                );
+                currentStart = currentEnd;
+            }
+        });
+
+        req.session.cart = [];
+        return res.json({ message: 'Заявка успешно отправлена! Мы свяжемся с вами для подтверждения записи.' });
+    } catch (error) {
+        if (error.code === 'TIME_CONFLICT') {
+            return res.status(409).json({ error: error.message });
+        }
+        // PostgreSQL exclusion constraint — дополнительная защита от одновременного бронирования.
+        if (error.code === '23P01') {
+            return res.status(409).json({ error: 'Это время только что заняли. Пожалуйста, выберите другое.' });
+        }
+        console.error('Ошибка оформления заявки:', error);
+        res.status(500).json({ error: error.message || 'Не удалось оформить заявку. Попробуйте ещё раз.' });
     }
 });
 

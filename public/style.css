@@ -200,3 +200,105 @@ body > main, body > .container {
 .home-main .custom-carousel {
     margin-bottom: 1rem;
 }
+
+
+/* Корзина и оформление заявки */
+.cart-panel {
+    padding: 1.5rem;
+    border: 1px solid #f0e3e5;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 6px 22px rgba(65, 25, 35, .045);
+}
+.cart-service {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid #f0e3e5;
+}
+.cart-service img {
+    width: 88px;
+    height: 78px;
+    flex: 0 0 88px;
+    object-fit: cover;
+    border-radius: 12px;
+    background: #f7eeee;
+}
+.cart-service .service-price {
+    font-size: 1.05rem;
+}
+.cart-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-top: 1.25rem;
+    margin-top: .25rem;
+    font-size: 1.1rem;
+}
+.cart-total strong {
+    color: #800020;
+    font-size: 1.35rem;
+}
+#checkoutForm .form-label {
+    color: #513833;
+    font-weight: 600;
+}
+#checkoutForm .form-control,
+#checkoutForm .form-select {
+    min-height: 45px;
+    border-color: #e3d4d6;
+}
+#checkoutForm textarea.form-control {
+    min-height: 110px;
+}
+#checkoutForm .form-control:focus,
+#checkoutForm .form-select:focus {
+    border-color: #a76b7b;
+    box-shadow: 0 0 0 .2rem rgba(128, 0, 32, .1);
+}
+@media (max-width: 575.98px) {
+    .cart-panel { padding: 1.1rem; }
+    .cart-service { gap: .7rem; }
+    .cart-service img { width: 70px; height: 70px; flex-basis: 70px; }
+}
+
+
+/* Шапка: название клиники занимает собственное место и не накладывается на меню */
+.navbar .container-fluid {
+    min-width: 0;
+}
+.navbar-brand-title {
+    position: static;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin-left: .35rem !important;
+    margin-right: 1.5rem !important;
+    transform: none !important;
+}
+.navbar-collapse {
+    min-width: 0;
+    flex-grow: 1;
+    justify-content: flex-end;
+}
+.site-nav-links {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: 1rem !important;
+    row-gap: .25rem !important;
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .navbar-brand-title {
+        font-size: 1.25rem !important;
+        margin-right: .75rem !important;
+    }
+    .site-nav-links {
+        column-gap: .5rem !important;
+    }
+    .site-nav-links .nav-link {
+        padding-left: .25rem;
+        padding-right: .25rem;
+        font-size: .9rem;
+    }
+}

@@ -1,0 +1,178 @@
+<%- include('nav') %>
+
+<main class="container my-5 flex-grow-1">
+    <div class="text-center mb-4">
+        <p class="eyebrow mb-2">ЗАБОТА О ПИТОМЦАХ</p>
+        <h1 class="page-title">Корзина</h1>
+        <p class="text-muted">Проверьте выбранные услуги и заполните данные для записи.</p>
+    </div>
+
+    <% if (!services.length) { %>
+        <div class="empty-catalog text-center py-5">
+            <h2 class="h4">Ваша корзина пока пуста</h2>
+            <p class="text-muted">Добавьте услуги из каталога, чтобы оформить заявку.</p>
+            <a href="/catalog" class="btn btn-burgundy">Перейти в каталог</a>
+        </div>
+    <% } else { %>
+        <div class="row g-4 align-items-start">
+            <div class="col-12 col-lg-5">
+                <section class="cart-panel">
+                    <h2 class="h4 mb-3">Выбранные услуги</h2>
+                    <% services.forEach(service => { %>
+                        <article class="cart-service">
+                            <img src="<%= service.image %>" alt="<%= service.name %>">
+                            <div class="flex-grow-1">
+                                <h3 class="h6 mb-1"><%= service.name %></h3>
+                                <div class="small text-muted"><%= service.duration_minutes %> мин.</div>
+                                <div class="service-price mt-2"><%= Number(service.price).toLocaleString('ru-RU') %> ₽</div>
+                            </div>
+                            <form method="POST" action="/cart/remove/<%= service.id %>">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Удалить услугу" title="Удалить">×</button>
+                            </form>
+                        </article>
+                    <% }) %>
+                    <div class="cart-total">
+                        <span>Итого</span>
+                        <strong><%= Number(total).toLocaleString('ru-RU') %> ₽</strong>
+                    </div>
+                    <form method="POST" action="/cart/clear">
+                        <button type="submit" class="btn btn-link text-muted px-0">Очистить корзину</button>
+                    </form>
+                </section>
+            </div>
+
+            <div class="col-12 col-lg-7">
+                <section class="cart-panel">
+                    <h2 class="h4 mb-1">Оформление заявки</h2>
+                    <p class="text-muted small mb-4">Услуги будут запланированы последовательно, начиная с выбранного времени.</p>
+
+                    <% if (!user) { %>
+                        <div class="alert alert-warning">
+                            Для оформления заявки необходимо <a href="/auth">войти в аккаунт</a>.
+                        </div>
+                    <% } %>
+
+                    <form id="checkoutForm" class="row g-3" novalidate>
+                        <div class="col-12 col-md-6">
+                            <label for="visitDate" class="form-label">Дата посещения</label>
+                            <input type="date" class="form-control" id="visitDate" required>
+                            <div class="invalid-feedback">Выберите дату.</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="visitTime" class="form-label">Время посещения</label>
+                            <input type="time" class="form-control" id="visitTime" required>
+                            <div class="invalid-feedback">Выберите время.</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="breed" class="form-label">Порода животного</label>
+                            <select class="form-select" id="breed" required>
+                                <option value="">Выберите породу</option>
+                                <optgroup label="Собаки">
+                                    <option>Немецкая овчарка</option><option>Лабрадор-ретривер</option>
+                                    <option>Золотистый ретривер</option><option>Хаски</option>
+                                    <option>Шпиц</option><option>Йоркширский терьер</option>
+                                    <option>Такса</option><option>Французский бульдог</option>
+                                    <option>Другая порода собаки</option>
+                                </optgroup>
+                                <optgroup label="Кошки">
+                                    <option>Британская короткошёрстная</option><option>Шотландская вислоухая</option>
+                                    <option>Мейн-кун</option><option>Сфинкс</option>
+                                    <option>Персидская</option><option>Беспородная кошка</option>
+                                    <option>Другая порода кошки</option>
+                                </optgroup>
+                                <optgroup label="Грызуны и зайцеобразные">
+                                    <option>Кролик</option><option>Морская свинка</option><option>Хомяк</option>
+                                    <option>Шиншилла</option><option>Крыса</option><option>Другое</option>
+                                </optgroup>
+                                <optgroup label="Птицы и другие животные">
+                                    <option>Попугай</option><option>Канарейка</option>
+                                    <option>Черепаха</option><option>Другое животное</option>
+                                </optgroup>
+                            </select>
+                            <div class="invalid-feedback">Выберите породу животного.</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="reason" class="form-label">Причина обращения</label>
+                            <textarea class="form-control" id="reason" rows="3" maxlength="1000" placeholder="Кратко опишите, что беспокоит вашего питомца" required></textarea>
+                            <div class="invalid-feedback">Опишите причину обращения.</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="confirmPassword" class="form-label">Пароль от аккаунта</label>
+                            <input type="password" class="form-control" id="confirmPassword" autocomplete="current-password" required>
+                            <div class="form-text">Введите пароль, чтобы подтвердить отправку заявки.</div>
+                        </div>
+                        <div class="col-12">
+                            <div id="checkoutMessage" class="alert d-none" role="alert" aria-live="polite"></div>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-burgundy btn-lg w-100" <%= !user ? 'disabled' : '' %>>Отправить заявку</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    <% } %>
+</main>
+
+<%- include('footer') %>
+<script src="/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+    const form = document.getElementById('checkoutForm');
+    if (!form) return;
+
+    const dateInput = document.getElementById('visitDate');
+    const today = new Date();
+    const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    dateInput.min = localToday;
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const message = document.getElementById('checkoutMessage');
+        message.className = 'alert d-none';
+        message.textContent = '';
+
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            return;
+        }
+        form.classList.add('was-validated');
+
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        submitButton.textContent = 'Отправка...';
+
+        try {
+            const response = await fetch('/cart/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    date: dateInput.value,
+                    time: document.getElementById('visitTime').value,
+                    breed: document.getElementById('breed').value,
+                    reason: document.getElementById('reason').value,
+                    password: document.getElementById('confirmPassword').value
+                })
+            });
+            const result = await response.json();
+            message.textContent = result.error || result.message || 'Не удалось отправить заявку.';
+            message.classList.remove('d-none');
+            message.classList.add(response.ok ? 'alert-success' : 'alert-danger');
+
+            if (response.ok) {
+                form.reset();
+                setTimeout(() => window.location.reload(), 1400);
+            }
+        } catch (error) {
+            message.textContent = 'Не удалось связаться с сервером. Попробуйте ещё раз.';
+            message.classList.remove('d-none');
+            message.classList.add('alert-danger');
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Отправить заявку';
+        }
+    });
+})();
+</script>
+</body>
+</html>
