@@ -302,3 +302,49 @@ body > main, body > .container {
         font-size: .9rem;
     }
 }
+/* Личный кабинет: карточки заказов */
+.profile-info-card, .order-card, .empty-orders, .contacts-card, .contacts-map-card {
+    border: 1px solid #f0e3e5;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 6px 22px rgba(65, 25, 35, .045);
+}
+.profile-info-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    padding: 1.1rem 1.4rem;
+}
+.profile-info-card > div { display: flex; flex-direction: column; gap: .25rem; }
+.profile-info-label, .order-details-grid span, .contact-item span { color: #847276; font-size: .85rem; }
+.orders-list { display: grid; gap: 1rem; }
+.order-card { padding: 1.35rem; }
+.order-card-top { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.order-number { display: block; color: #800020; font-size: .8rem; font-weight: 700; margin-bottom: .4rem; }
+.order-status { padding: .35rem .7rem; border-radius: 999px; font-size: .82rem; font-weight: 700; white-space: nowrap; background: #f2e9eb; color: #6b424b; }
+.status-new { background: #fff0d9; color: #8a5700; }
+.status-confirmed { background: #e4f4e8; color: #28743e; }
+.status-completed { background: #e6efff; color: #315eaa; }
+.status-cancelled, .status-canceled { background: #f5e3e3; color: #9a3434; }
+.order-details-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; padding: 1rem 0; border-top: 1px solid #f1e6e7; border-bottom: 1px solid #f1e6e7; }
+.order-details-grid > div { display: flex; flex-direction: column; gap: .3rem; }
+.order-details-grid strong { font-size: .95rem; }
+.order-reason { margin-top: 1rem; font-size: .9rem; }
+.order-reason span { color: #847276; }
+.empty-orders { border-style: dashed; background: #fffafa; }
+.empty-orders-icon { font-size: 2.3rem; margin-bottom: .5rem; }
+/* Контакты */
+.contacts-card, .contacts-map-card { padding: 1.5rem; }
+.contact-item { display: flex; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid #f0e3e5; }
+.contact-item:last-child { border-bottom: 0; }
+.contact-icon { flex: 0 0 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #f8edef; color: #800020; font-size: 1.15rem; }
+.contact-item > div:last-child { display: flex; flex-direction: column; gap: .25rem; }
+.contact-item strong a { color: #800020; text-decoration: none; }
+.map-frame { overflow: hidden; border-radius: 14px; min-height: 380px; background: #f7eeee; }
+.map-frame iframe { width: 100%; height: 380px; border: 0; }
+@media (max-width: 576px) {
+    .order-card-top { flex-direction: column; }
+    .order-details-grid { grid-template-columns: 1fr 1fr; }
+    .contacts-card, .contacts-map-card { padding: 1rem; }
+    .map-frame iframe { height: 300px; }
+}

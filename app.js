@@ -246,12 +246,42 @@ app.get('/auth', (req, res) => {
     res.render('auth', { title: 'Авторизация' });
 });
 
-// Маршрут личного кабинета
-app.get('/profile', (req, res) => {
+// Личный кабинет: показываем заявки пользователя от новых к старым.
+app.get('/profile', async (req, res) => {
     if (!req.session.user) {
-        return res.redirect('/auth'); // Перенаправляем неавторизованного пользователя
+        return res.redirect('/auth');
     }
-    res.render('profile', { title: 'Личный кабинет' });
+    try {
+        const orders = await db.any(
+            `SELECT a.id, a.service_id, s.name AS service_name, a.start_at,
+                    a.end_at, a.status, a.pet_breed, a.reason
+             FROM appointments a
+             JOIN services s ON s.id = a.service_id
+             WHERE a.user_id = $1
+             ORDER BY a.start_at DESC, a.id DESC`,
+            [req.session.user.id]
+        );
+        res.render('profile', { title: 'Личный кабинет', orders });
+    } catch (error) {
+        console.error('Ошибка загрузки личного кабинета:', error);
+        res.status(500).send('Не удалось загрузить ваши заказы.');
+    }
+});
+
+// Удаление заявки пользователем разрешено только для новых заказов.
+app.post('/profile/orders/:id/delete', async (req, res) => {
+    if (!req.session.user) return res.redirect('/auth');
+    try {
+        await db.none(
+            `DELETE FROM appointments
+             WHERE id = $1 AND user_id = $2 AND status = 'new'`,
+            [Number(req.params.id), req.session.user.id]
+        );
+        res.redirect('/profile');
+    } catch (error) {
+        console.error('Ошибка удаления заказа:', error);
+        res.status(500).send('Не удалось удалить заказ.');
+    }
 });
 
 // Маршрут выхода из системы (Logout)

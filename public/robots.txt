@@ -1,0 +1,9 @@
+
+User-agent: *
+Allow: /
+
+Disallow: /cart
+Disallow: /profile
+Disallow: /auth
+Disallow: /register
+Disallow: /logout

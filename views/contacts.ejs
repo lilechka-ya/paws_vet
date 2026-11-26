@@ -1,8 +1,46 @@
-    <%- include('nav') %>
+<%- include('nav') %>
 
-    <div>
-        <h3 class="text-center">Контакты</h3>
+<main class="container my-5 contacts-page">
+    <div class="text-center mb-4">
+        <span class="eyebrow">МЫ РЯДОМ</span>
+        <h1 class="page-title mt-2">Контакты</h1>
+        <p class="text-muted">Будем рады помочь вам и вашему питомцу</p>
     </div>
-    <%- include('footer') %>
+
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-5">
+            <section class="contacts-card h-100">
+                <h2 class="h4 mb-4">Свяжитесь с нами</h2>
+                <div class="contact-item">
+                    <div class="contact-icon">📍</div>
+                    <div><span>Адрес</span><strong>ул. Пугачёва, 62, Владимир, 600024</strong></div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">☎</div>
+                    <div><span>Телефон</span><strong><a href="tel:+74950000000">+7 (495) 000-00-00</a></strong><small class="text-muted">Звонки ежедневно</small></div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">✉</div>
+                    <div><span>Электронная почта</span><strong><a href="mailto:info@lapki-vet.ru">info@lapki-vet.ru</a></strong></div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">⏰</div>
+                    <div><span>Режим работы</span><strong>Ежедневно, 09:00–21:00</strong></div>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-7">
+            <section class="contacts-map-card h-100">
+                <h2 class="h4 mb-3">Как нас найти</h2>
+                <div class="map-frame">
+                    <iframe title="Карта расположения ветеринарного центра Лапки" src="https://maps.google.com/maps?q=%D1%83%D0%BB.%20%D0%9F%D1%83%D0%B3%D0%B0%D1%87%D1%91%D0%B2%D0%B0%2C%2062%2C%20%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80%2C%20600024&t=&z=16&ie=UTF8&iwloc=&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<%- include('footer') %>
+<script src="/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
