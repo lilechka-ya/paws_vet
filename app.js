@@ -4,6 +4,7 @@ const db = require('./db');
 const session = require('express-session');
 const crypto = require('crypto');
 const { promisify } = require('util');
+const { randomUUID } = require('crypto');
 const bcrypt = require('bcrypt');
 const scrypt = promisify(crypto.scrypt);
 
@@ -184,6 +185,7 @@ app.post('/cart/checkout', async (req, res) => {
             return res.status(400).json({ error: 'Одна или несколько услуг больше недоступны. Обновите корзину.' });
         }
 
+        const orderId = randomUUID();
         await db.tx(async t => {
             // Услуги из одной корзины планируются последовательно.
             let currentStart = new Date(start);
@@ -211,9 +213,9 @@ app.post('/cart/checkout', async (req, res) => {
 
                 await t.none(
                     `INSERT INTO appointments
-                     (user_id, service_id, start_at, end_at, pet_breed, reason, status)
-                     VALUES ($1, $2, $3, $4, $5, $6, 'new')`,
-                    [user.id, service.id, currentStart, currentEnd, breed, reason.trim()]
+                     (user_id, service_id, start_at, end_at, pet_breed, reason, status, order_id, order_created_at)
+                     VALUES ($1, $2, $3, $4, $5, $6, 'new', $7, NOW())`,
+                    [user.id, service.id, currentStart, currentEnd, breed, reason.trim(), orderId]
                 );
                 currentStart = currentEnd;
             }
@@ -253,8 +255,8 @@ app.get('/profile', async (req, res) => {
     }
     try {
         const orders = await db.any(
-            `SELECT a.id, a.service_id, s.name AS service_name, a.start_at,
-                    a.end_at, a.status, a.pet_breed, a.reason
+            `SELECT a.id, a.order_id, a.service_id, s.name AS service_name, a.start_at,
+                    a.end_at, a.status, a.pet_breed, a.reason, a.rejection_reason
              FROM appointments a
              JOIN services s ON s.id = a.service_id
              WHERE a.user_id = $1
@@ -358,6 +360,116 @@ app.post('/auth', async (req, res) => {
         console.error('Ошибка авторизации:', error);
         res.status(500).json({ error: 'Ошибка сервера при авторизации.' });
     }
+});
+
+
+// Административные маршруты. Доступ только аккаунтам с role = admin.
+function requireAdmin(req, res, next) {
+    if (!req.session.user) return res.redirect('/auth');
+    if (req.session.user.role !== 'admin') return res.status(403).send('Доступ запрещён.');
+    next();
+}
+
+app.get('/admin', requireAdmin, async (req, res) => {
+    const status = ['new', 'confirmed', 'cancelled'].includes(req.query.status) ? req.query.status : 'new';
+    try {
+        const orders = await db.any(`
+            SELECT a.order_id, MIN(a.order_created_at) AS created_at,
+                   u.name, u.surname, u.patronymic,
+                   COUNT(a.id)::int AS item_count,
+                   CASE WHEN bool_or(a.status = 'cancelled') THEN 'cancelled'
+                        WHEN bool_and(a.status = 'confirmed') THEN 'confirmed' ELSE 'new' END AS status,
+                   string_agg(s.name, ', ' ORDER BY a.start_at) AS items,
+                   string_agg(DISTINCT NULLIF(a.rejection_reason, ''), '; ') AS rejection_reason
+            FROM appointments a
+            JOIN users u ON u.id = a.user_id
+            JOIN services s ON s.id = a.service_id
+            GROUP BY a.order_id, u.name, u.surname, u.patronymic
+            HAVING CASE WHEN bool_or(a.status = 'cancelled') THEN 'cancelled'
+                       WHEN bool_and(a.status = 'confirmed') THEN 'confirmed' ELSE 'new' END = $1
+            ORDER BY MIN(a.order_created_at) DESC`, [status]);
+        res.render('admin-orders', { title: 'Управление заказами', orders, status });
+    } catch (e) {
+        console.error('Admin orders error:', e);
+        res.status(500).send('Ошибка загрузки заказов. Убедитесь, что миграция admin_features.sql выполнена.');
+    }
+});
+
+app.post('/admin/orders/:orderId/confirm', requireAdmin, async (req, res) => {
+    try {
+        await db.none(`UPDATE appointments SET status = 'confirmed', rejection_reason = NULL
+                       WHERE order_id = $1 AND status = 'new'`, [req.params.orderId]);
+        res.redirect('/admin?status=confirmed');
+    } catch (e) { console.error(e); res.status(500).send('Не удалось подтвердить заказ.'); }
+});
+
+app.post('/admin/orders/:orderId/cancel', requireAdmin, async (req, res) => {
+    const reason = (req.body.reason || '').trim();
+    if (!reason) return res.status(400).send('Для отмены заказа необходимо указать причину.');
+    try {
+        await db.none(`UPDATE appointments SET status = 'cancelled', rejection_reason = $2
+                       WHERE order_id = $1 AND status IN ('new', 'confirmed')`, [req.params.orderId, reason]);
+        res.redirect('/admin?status=cancelled');
+    } catch (e) { console.error(e); res.status(500).send('Не удалось отменить заказ.'); }
+});
+
+app.get('/admin/products', requireAdmin, async (req, res) => {
+    try {
+        const [products, categories] = await Promise.all([
+            db.any(`SELECT s.*, c.name AS category_name FROM services s JOIN categories c ON c.id=s.category_id ORDER BY s.name`),
+            db.any('SELECT id, name FROM categories ORDER BY name')
+        ]);
+        res.render('admin-products', { title: 'Управление товарами/услугами', products, categories, editProduct: null });
+    } catch (e) { console.error(e); res.status(500).send('Не удалось загрузить товары.'); }
+});
+
+app.get('/admin/products/:id/edit', requireAdmin, async (req, res) => {
+    try {
+        const [products, categories, editProduct] = await Promise.all([
+            db.any(`SELECT s.*, c.name AS category_name FROM services s JOIN categories c ON c.id=s.category_id ORDER BY s.name`),
+            db.any('SELECT id, name FROM categories ORDER BY name'),
+            db.oneOrNone('SELECT * FROM services WHERE id=$1', [Number(req.params.id)])
+        ]);
+        if (!editProduct) return res.status(404).send('Товар/услуга не найдены.');
+        res.render('admin-products', { title: 'Редактирование', products, categories, editProduct });
+    } catch (e) { console.error(e); res.status(500).send('Не удалось открыть редактирование.'); }
+});
+
+app.post('/admin/products/save', requireAdmin, async (req, res) => {
+    const { id, name, description, price, image, category_id, duration_minutes } = req.body;
+    if (!name?.trim() || !description?.trim() || !Number.isFinite(Number(price)) || Number(price) < 0 || !category_id || !Number.isFinite(Number(duration_minutes)) || Number(duration_minutes) <= 0) {
+        return res.status(400).send('Проверьте поля: название, описание, цена, категория и длительность должны быть заполнены корректно.');
+    }
+    try {
+        if (id) await db.none(`UPDATE services SET name=$1, description=$2, price=$3, image=$4, category_id=$5, duration_minutes=$6 WHERE id=$7`, [name.trim(), description.trim(), Number(price), image || null, Number(category_id), Number(duration_minutes), Number(id)]);
+        else await db.none(`INSERT INTO services(name, description, price, image, category_id, duration_minutes) VALUES($1,$2,$3,$4,$5,$6)`, [name.trim(), description.trim(), Number(price), image || null, Number(category_id), Number(duration_minutes)]);
+        res.redirect('/admin/products');
+    } catch (e) { console.error(e); res.status(500).send('Не удалось сохранить позицию.'); }
+});
+
+app.post('/admin/products/:id/delete', requireAdmin, async (req, res) => {
+    try {
+        const used = await db.oneOrNone('SELECT id FROM appointments WHERE service_id=$1 LIMIT 1', [Number(req.params.id)]);
+        if (used) return res.status(409).send('Нельзя удалить позицию, по которой уже есть записи. Вместо этого отредактируйте её.');
+        await db.none('DELETE FROM services WHERE id=$1', [Number(req.params.id)]);
+        res.redirect('/admin/products');
+    } catch (e) { console.error(e); res.status(500).send('Не удалось удалить позицию.'); }
+});
+
+app.post('/admin/categories/add', requireAdmin, async (req, res) => {
+    const name = (req.body.name || '').trim();
+    if (!name) return res.status(400).send('Название категории обязательно.');
+    try { await db.none('INSERT INTO categories(name) VALUES($1)', [name]); res.redirect('/admin/products'); }
+    catch (e) { if (e.code === '23505') return res.status(400).send('Такая категория уже существует.'); console.error(e); res.status(500).send('Не удалось добавить категорию.'); }
+});
+
+app.post('/admin/categories/:id/delete', requireAdmin, async (req, res) => {
+    try {
+        const inUse = await db.oneOrNone('SELECT id FROM services WHERE category_id=$1 LIMIT 1', [Number(req.params.id)]);
+        if (inUse) return res.status(409).send('Категория содержит позиции. Сначала перенесите или удалите их.');
+        await db.none('DELETE FROM categories WHERE id=$1', [Number(req.params.id)]);
+        res.redirect('/admin/products');
+    } catch (e) { console.error(e); res.status(500).send('Не удалось удалить категорию.'); }
 });
 
 app.listen(PORT, () => {

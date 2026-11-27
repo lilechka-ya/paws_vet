@@ -1,0 +1,79 @@
+<%- include('nav') %>
+<main class="container my-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <p class="eyebrow mb-1">АДМИНИСТРАТОР</p>
+      <h1 class="page-title mb-0">Заказы</h1>
+    </div>
+    <a class="btn btn-outline-secondary" href="/admin/products">Управление товарами и категориями</a>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <% const tabs = [
+      { key: 'new', label: 'Новые' },
+      { key: 'confirmed', label: 'Подтверждённые' },
+      { key: 'cancelled', label: 'Отменённые' }
+    ]; %>
+    <% tabs.forEach(tab => { %>
+      <a class="btn <%= status === tab.key ? 'btn-burgundy' : 'btn-outline-secondary' %>" href="/admin?status=<%= tab.key %>">
+        <%= tab.label %>
+      </a>
+    <% }); %>
+  </div>
+
+  <% if (orders.length) { %>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>Дата и время заказа</th>
+            <th>Заказчик</th>
+            <th>Количество</th>
+            <th>Состав заказа</th>
+            <th>Статус</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% orders.forEach(order => { %>
+            <tr>
+              <td><%= new Date(order.created_at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) %></td>
+              <td><%= [order.surname, order.name, order.patronymic].filter(Boolean).join(' ') %></td>
+              <td><strong><%= order.item_count %></strong></td>
+              <td><%= order.items %></td>
+              <td>
+                <span class="order-status status-<%= order.status %>">
+                  <%= ({ new: 'Новый', confirmed: 'Подтверждён', cancelled: 'Отменён' })[order.status] %>
+                </span>
+                <% if (order.rejection_reason) { %>
+                  <div class="small text-danger mt-1"><%= order.rejection_reason %></div>
+                <% } %>
+              </td>
+              <td>
+                <div class="d-flex flex-column gap-2" style="min-width:190px">
+                  <% if (order.status === 'new') { %>
+                    <form method="POST" action="/admin/orders/<%= order.order_id %>/confirm">
+                      <button class="btn btn-success btn-sm w-100" type="submit">Подтвердить</button>
+                    </form>
+                  <% } %>
+                  <% if (order.status === 'new' || order.status === 'confirmed') { %>
+                    <form method="POST" action="/admin/orders/<%= order.order_id %>/cancel" onsubmit="return confirm('Отменить заказ?');">
+                      <textarea class="form-control form-control-sm mb-1" name="reason" rows="2" placeholder="Причина отказа (обязательно)" required></textarea>
+                      <button class="btn btn-outline-danger btn-sm w-100" type="submit">Отменить заказ</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <div class="alert alert-light border">В этой категории заказов пока нет.</div>
+  <% } %>
+</main>
+<%- include('footer') %>
+<script src="/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

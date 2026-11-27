@@ -1,0 +1,116 @@
+<%- include('nav') %>
+<main class="container my-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <p class="eyebrow mb-1">АДМИНИСТРАТОР</p>
+      <h1 class="page-title mb-0">Товары и категории</h1>
+    </div>
+    <a class="btn btn-outline-secondary" href="/admin">К заказам</a>
+  </div>
+
+  <section class="card shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h5">Добавить категорию</h2>
+      <form method="POST" action="/admin/categories/add" class="row g-2">
+        <div class="col-md-9">
+          <input class="form-control" name="name" placeholder="Название новой категории" required maxlength="100">
+        </div>
+        <div class="col-md-3">
+          <button class="btn btn-burgundy w-100">Добавить</button>
+        </div>
+      </form>
+
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <% categories.forEach(cat => { %>
+          <div class="border rounded px-2 py-1 d-flex align-items-center gap-2">
+            <span><%= cat.name %></span>
+            <form method="POST" action="/admin/categories/<%= cat.id %>/delete" onsubmit="return confirm('Удалить категорию?');">
+              <button class="btn btn-sm btn-outline-danger" title="Удалить" aria-label="Удалить категорию">×</button>
+            </form>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </section>
+
+  <section class="card shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h5"><%= editProduct ? 'Редактировать позицию' : 'Добавить позицию' %></h2>
+      <form method="POST" action="/admin/products/save" class="row g-3">
+        <input type="hidden" name="id" value="<%= editProduct ? editProduct.id : '' %>">
+
+        <div class="col-md-6">
+          <label class="form-label">Название</label>
+          <input class="form-control" name="name" required value="<%= editProduct?.name || '' %>">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Категория</label>
+          <select class="form-select" name="category_id" required>
+            <option value="">Выберите категорию</option>
+            <% categories.forEach(c => { %>
+              <option value="<%= c.id %>" <%= editProduct && Number(editProduct.category_id) === c.id ? 'selected' : '' %>>
+                <%= c.name %>
+              </option>
+            <% }); %>
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Описание</label>
+          <textarea class="form-control" name="description" rows="3" required><%= editProduct?.description || '' %></textarea>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Цена (₽)</label>
+          <input class="form-control" type="number" min="0" step="0.01" name="price" required value="<%= editProduct?.price ?? '' %>">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Длительность (мин.)</label>
+          <input class="form-control" type="number" min="1" name="duration_minutes" required value="<%= editProduct?.duration_minutes ?? '' %>">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Ссылка на изображение</label>
+          <input class="form-control" name="image" value="<%= editProduct?.image || '' %>">
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+          <button class="btn btn-burgundy"><%= editProduct ? 'Сохранить изменения' : 'Опубликовать' %></button>
+          <% if (editProduct) { %>
+            <a class="btn btn-outline-secondary" href="/admin/products">Отмена</a>
+          <% } %>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <h2 class="h4 mb-3">Опубликованные позиции</h2>
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+    <% products.forEach(p => { %>
+      <div class="col">
+        <article class="card h-100">
+          <% if (p.image) { %>
+            <img src="<%= p.image %>" class="catalog-img card-img-top" alt="<%= p.name %>">
+          <% } %>
+          <div class="card-body">
+            <small class="text-muted"><%= p.category_name %></small>
+            <h3 class="h5"><%= p.name %></h3>
+            <p><%= p.price %> ₽ · <%= p.duration_minutes %> мин.</p>
+            <div class="d-flex gap-2">
+              <a class="btn btn-outline-secondary btn-sm" href="/admin/products/<%= p.id %>/edit">Редактировать</a>
+              <form method="POST" action="/admin/products/<%= p.id %>/delete" onsubmit="return confirm('Удалить позицию?');">
+                <button class="btn btn-outline-danger btn-sm">Удалить</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      </div>
+    <% }); %>
+  </div>
+</main>
+<%- include('footer') %>
+<script src="/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

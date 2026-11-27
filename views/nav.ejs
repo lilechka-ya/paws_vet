@@ -34,6 +34,7 @@
                     <% if (user) { %>
                         <!-- Для АВТОРИЗОВАННОГО пользователя -->
                         <a class="nav-link" href="/profile">Личный кабинет (<%= user.name %>)</a>
+                        <% if (user.role === 'admin') { %><a class="nav-link" href="/admin">Администрирование</a><% } %>
                         <a class="btn btn-burgundy btn-sm" href="/logout">Выйти</a>
                     <% } else { %>
                         <!-- Для НЕАВТОРИЗОВАННОГО пользователя -->
