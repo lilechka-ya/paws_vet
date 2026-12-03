@@ -44,10 +44,10 @@
                             <h2 class="card-title h5 mt-2"><%= service.name %></h2>
                             <div class="mt-auto d-flex justify-content-between align-items-center pt-3">
                                 <span class="service-price"><%= Number(service.price).toLocaleString('ru-RU') %> ₽</span>
-                                <div class="d-flex gap-2">
+                                <div class="d-flex gap-2 align-items-center">
                                     <a href="/services/<%= service.id %>" class="btn btn-outline-secondary">Подробнее</a>
                                     <form method="POST" action="/cart/add/<%= service.id %>">
-                                        <button type="submit" class="btn btn-burgundy">В корзину</button>
+                                        <button type="submit" class="btn btn-burgundy" <%= Number(service.stock_quantity) <= 0 ? 'disabled' : '' %>><%= Number(service.stock_quantity) <= 0 ? 'Нет в наличии' : 'В корзину' %></button>
                                     </form>
                                 </div>
                             </div>

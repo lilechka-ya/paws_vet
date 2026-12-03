@@ -19,15 +19,25 @@
                 <section class="cart-panel">
                     <h2 class="h4 mb-3">Выбранные услуги</h2>
                     <% services.forEach(service => { %>
-                        <article class="cart-service">
+                        <article class="cart-service cart-service-quantity">
                             <img src="<%= service.image %>" alt="<%= service.name %>">
-                            <div class="flex-grow-1">
+                            <div class="flex-grow-1 min-w-0">
                                 <h3 class="h6 mb-1"><%= service.name %></h3>
-                                <div class="small text-muted"><%= service.duration_minutes %> мин.</div>
-                                <div class="service-price mt-2"><%= Number(service.price).toLocaleString('ru-RU') %> ₽</div>
+                                <div class="small text-muted"><%= service.duration_minutes %> мин. · <%= Number(service.price).toLocaleString('ru-RU') %> ₽ / ед.</div>
+                                <div class="quantity-control mt-2">
+                                    <form method="POST" action="/cart/decrease/<%= service.id %>">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Уменьшить количество">−</button>
+                                    </form>
+                                    <span class="quantity-value"><%= service.quantity %></span>
+                                    <form method="POST" action="/cart/increase/<%= service.id %>">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Увеличить количество" <%= service.quantity >= Number(service.stock_quantity) ? 'disabled' : '' %>>+</button>
+                                    </form>
+                                    <span class="small text-muted ms-1">из <%= service.stock_quantity %> доступно</span>
+                                </div>
+                                <div class="service-price mt-2">Итого: <%= (Number(service.price) * service.quantity).toLocaleString('ru-RU') %> ₽</div>
                             </div>
                             <form method="POST" action="/cart/remove/<%= service.id %>">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Удалить услугу" title="Удалить">×</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Удалить услугу" title="Удалить">×</button>
                             </form>
                         </article>
                     <% }) %>

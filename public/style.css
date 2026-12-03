@@ -348,3 +348,12 @@ body > main, body > .container {
     .contacts-card, .contacts-map-card { padding: 1rem; }
     .map-frame iframe { height: 300px; }
 }
+
+
+/* Количество услуг в корзине */
+.cart-service-quantity { align-items: flex-start; }
+.quantity-control { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.quantity-control form { margin: 0; }
+.quantity-control button { min-width: 32px; padding: .15rem .5rem; font-size: 1rem; line-height: 1.4; }
+.quantity-value { min-width: 1.5rem; text-align: center; font-weight: 700; }
+.cart-service-quantity .service-price { font-weight: 700; }

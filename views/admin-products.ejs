@@ -72,6 +72,12 @@
         </div>
 
         <div class="col-md-4">
+          <label class="form-label">Количество в наличии</label>
+          <input class="form-control" type="number" min="0" step="1" name="stock_quantity" required value="<%= editProduct?.stock_quantity ?? 5 %>">
+          <div class="form-text">Условный остаток доступных единиц услуги.</div>
+        </div>
+
+        <div class="col-md-4">
           <label class="form-label">Ссылка на изображение</label>
           <input class="form-control" name="image" value="<%= editProduct?.image || '' %>">
         </div>
@@ -97,7 +103,7 @@
           <div class="card-body">
             <small class="text-muted"><%= p.category_name %></small>
             <h3 class="h5"><%= p.name %></h3>
-            <p><%= p.price %> ₽ · <%= p.duration_minutes %> мин.</p>
+            <p><%= p.price %> ₽ · <%= p.duration_minutes %> мин. · В наличии: <strong><%= p.stock_quantity %></strong></p>
             <div class="d-flex gap-2">
               <a class="btn btn-outline-secondary btn-sm" href="/admin/products/<%= p.id %>/edit">Редактировать</a>
               <form method="POST" action="/admin/products/<%= p.id %>/delete" onsubmit="return confirm('Удалить позицию?');">
