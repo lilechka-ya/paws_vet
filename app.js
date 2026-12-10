@@ -1,4 +1,6 @@
+
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const db = require('./db');
 const session = require('express-session');
@@ -6,6 +8,7 @@ const crypto = require('crypto');
 const { promisify } = require('util');
 const { randomUUID } = require('crypto');
 const bcrypt = require('bcrypt');
+const multer = require('multer');
 const scrypt = promisify(crypto.scrypt);
 
 // Новые пароли хэшируются библиотекой bcrypt.
@@ -16,9 +19,16 @@ async function hashPassword(password) {
 async function verifyPassword(password, storedPassword) {
     if (!storedPassword) return { valid: false, needsRehash: false };
 
-    if (storedPassword.startsWith('$2a$') || storedPassword.startsWith('$2b$') || storedPassword.startsWith('$2y$')) {
+    if (
+        storedPassword.startsWith('$2a$') ||
+        storedPassword.startsWith('$2b$') ||
+        storedPassword.startsWith('$2y$')
+    ) {
         try {
-            return { valid: await bcrypt.compare(password, storedPassword), needsRehash: false };
+            return {
+                valid: await bcrypt.compare(password, storedPassword),
+                needsRehash: false
+            };
         } catch {
             return { valid: false, needsRehash: false };
         }
@@ -48,7 +58,10 @@ app.use((req, res, next) => {
     res.locals.cartCount = Array.isArray(cart)
         ? cart.length
         : (cart && typeof cart === 'object'
-            ? Object.values(cart).reduce((sum, qty) => sum + Math.max(0, Number(qty) || 0), 0)
+            ? Object.values(cart).reduce(
+                (sum, qty) => sum + Math.max(0, Number(qty) || 0),
+                0
+            )
             : 0);
 
     next();
@@ -57,6 +70,39 @@ app.use((req, res, next) => {
 app.use(express.static('public'));
 app.use('/css', express.static(path.join(__dirname, 'node_modules/bootstrap/dist/css')));
 app.use('/js', express.static(path.join(__dirname, 'node_modules/bootstrap/dist/js')));
+
+// Загрузка фотографий услуг из файлов администратора.
+const uploadsDir = path.join(__dirname, 'public', 'uploads', 'services');
+fs.mkdirSync(uploadsDir, { recursive: true });
+
+const storage = multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, uploadsDir),
+    filename: (_req, file, cb) => {
+        const extension = path.extname(file.originalname).toLowerCase();
+        cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${extension}`);
+    }
+});
+
+const uploadServiceImage = multer({
+    storage,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+        const allowed = [
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'image/gif'
+        ];
+
+        if (!allowed.includes(file.mimetype)) {
+            return cb(new Error(
+                'Можно загружать только изображения JPG, PNG, WEBP или GIF.'
+            ));
+        }
+
+        cb(null, true);
+    }
+});
 
 // Главная страница.
 app.get('/', (req, res) => {
@@ -72,19 +118,31 @@ app.get('/catalog', async (req, res) => {
         price_desc: 's.price DESC, s.name ASC'
     };
 
-    const sort = sortOptions[req.query.sort] ? req.query.sort : 'newest';
-    const categoryId = req.query.category ? Number(req.query.category) : null;
+    const sort = sortOptions[req.query.sort]
+        ? req.query.sort
+        : 'newest';
+
+    const categoryId = req.query.category
+        ? Number(req.query.category)
+        : null;
 
     try {
-        const categories = await db.any('SELECT id, name FROM categories ORDER BY name ASC');
+        const categories = await db.any(
+            'SELECT id, name FROM categories ORDER BY name ASC'
+        );
 
         const services = await db.any(
-            `SELECT s.id, s.name, s.price, s.image, s.created_at, s.stock_quantity, c.name AS category_name
+            `SELECT s.id, s.name, s.price, s.image, s.created_at,
+                    s.stock_quantity, c.name AS category_name
              FROM services s
              JOIN categories c ON c.id = s.category_id
              WHERE ($1::int IS NULL OR s.category_id = $1)
              ORDER BY ${sortOptions[sort]}`,
-            [Number.isInteger(categoryId) && categoryId > 0 ? categoryId : null]
+            [
+                Number.isInteger(categoryId) && categoryId > 0
+                    ? categoryId
+                    : null
+            ]
         );
 
         res.render('catalog', {
@@ -94,9 +152,12 @@ app.get('/catalog', async (req, res) => {
             sort,
             selectedCategory: categoryId
         });
+
     } catch (error) {
         console.error('Ошибка загрузки каталога:', error);
-        res.status(500).send('Не удалось загрузить каталог. Проверьте, что SQL-скрипт database.sql выполнен.');
+        res.status(500).send(
+            'Не удалось загрузить каталог. Проверьте, что SQL-скрипт database.sql выполнен.'
+        );
     }
 });
 
@@ -112,13 +173,21 @@ app.get('/services/:id', async (req, res) => {
         );
 
         if (!service) {
-            return res.status(404).send('Услуга не найдена. <a href="/catalog">Вернуться в каталог</a>');
+            return res.status(404).send(
+                'Услуга не найдена. <a href="/catalog">Вернуться в каталог</a>'
+            );
         }
 
-        res.render('service', { title: service.name, service });
+        res.render('service', {
+            title: service.name,
+            service
+        });
+
     } catch (error) {
         console.error('Ошибка загрузки услуги:', error);
-        res.status(500).send('Не удалось загрузить услугу. Проверьте структуру базы данных.');
+        res.status(500).send(
+            'Не удалось загрузить услугу. Проверьте структуру базы данных.'
+        );
     }
 });
 
@@ -146,11 +215,14 @@ function getCart(req) {
 app.get('/cart', async (req, res) => {
     try {
         const cart = getCart(req);
-        const ids = Object.keys(cart).map(Number).filter(Number.isInteger);
+        const ids = Object.keys(cart)
+            .map(Number)
+            .filter(Number.isInteger);
 
         const rows = ids.length
             ? await db.any(
-                `SELECT id, name, price, image, duration_minutes, stock_quantity
+                `SELECT id, name, price, image, duration_minutes,
+                        stock_quantity
                  FROM services
                  WHERE id = ANY($1::int[])
                  ORDER BY name`,
@@ -168,7 +240,10 @@ app.get('/cart', async (req, res) => {
 
         // Если остаток уменьшился, корректируем количество в корзине.
         req.session.cart = Object.fromEntries(
-            services.map(service => [service.id, service.quantity])
+            services.map(service => [
+                service.id,
+                service.quantity
+            ])
         );
 
         const total = services.reduce(
@@ -176,7 +251,12 @@ app.get('/cart', async (req, res) => {
             0
         );
 
-        res.render('cart', { title: 'Корзина', services, total });
+        res.render('cart', {
+            title: 'Корзина',
+            services,
+            total
+        });
+
     } catch (error) {
         console.error('Ошибка загрузки корзины:', error);
         res.status(500).send('Не удалось загрузить корзину.');
@@ -201,11 +281,14 @@ app.post('/cart/add/:id', async (req, res) => {
         const quantity = Number(cart[id] || 0);
 
         if (quantity >= Number(service.stock_quantity)) {
-            return res.status(400).send('Нельзя добавить больше: доступное количество этой услуги уже находится в корзине.');
+            return res.status(400).send(
+                'Нельзя добавить больше: доступное количество этой услуги уже находится в корзине.'
+            );
         }
 
         cart[id] = quantity + 1;
         res.redirect('/cart');
+
     } catch (error) {
         console.error('Ошибка добавления услуги:', error);
         res.status(500).send('Не удалось добавить услугу в корзину.');
@@ -250,6 +333,7 @@ app.post('/cart/increase/:id', async (req, res) => {
 
         cart[id] = quantity + 1;
         res.redirect('/cart');
+
     } catch (error) {
         console.error('Ошибка изменения количества:', error);
         res.status(500).send('Не удалось изменить количество.');
@@ -272,11 +356,14 @@ app.post('/cart/clear', (req, res) => {
 // Оформление заявки. Для создания заявки пользователь должен войти в аккаунт.
 app.post('/cart/checkout', async (req, res) => {
     if (!req.session.user) {
-        return res.status(401).json({ error: 'Для оформления заявки необходимо войти в аккаунт.' });
+        return res.status(401).json({
+            error: 'Для оформления заявки необходимо войти в аккаунт.'
+        });
     }
 
     const { date, time, breed, reason, password } = req.body;
     const cart = getCart(req);
+
     const ids = Object.entries(cart).flatMap(([id, quantity]) =>
         Array(Number(quantity)).fill(Number(id))
     );
@@ -286,13 +373,17 @@ app.post('/cart/checkout', async (req, res) => {
     }
 
     if (!date || !time || !breed || !reason || !password) {
-        return res.status(400).json({ error: 'Заполните все поля формы.' });
+        return res.status(400).json({
+            error: 'Заполните все поля формы.'
+        });
     }
 
     const start = new Date(`${date}T${time}:00`);
 
     if (Number.isNaN(start.getTime()) || start <= new Date()) {
-        return res.status(400).json({ error: 'Выберите дату и время в будущем.' });
+        return res.status(400).json({
+            error: 'Выберите дату и время в будущем.'
+        });
     }
 
     try {
@@ -302,13 +393,20 @@ app.post('/cart/checkout', async (req, res) => {
         );
 
         if (!user) {
-            return res.status(401).json({ error: 'Пользователь не найден. Войдите повторно.' });
+            return res.status(401).json({
+                error: 'Пользователь не найден. Войдите повторно.'
+            });
         }
 
-        const passwordCheck = await verifyPassword(password, user.password);
+        const passwordCheck = await verifyPassword(
+            password,
+            user.password
+        );
 
         if (!passwordCheck || !passwordCheck.valid) {
-            return res.status(400).json({ error: 'Неверный пароль. Проверьте введённые данные.' });
+            return res.status(400).json({
+                error: 'Неверный пароль. Проверьте введённые данные.'
+            });
         }
 
         const services = await db.any(
@@ -407,7 +505,8 @@ app.post('/cart/checkout', async (req, res) => {
 
                 await t.none(
                     `INSERT INTO appointments
-                     (user_id, service_id, start_at, end_at, pet_breed, reason, status, order_id, order_created_at)
+                     (user_id, service_id, start_at, end_at, pet_breed,
+                      reason, status, order_id, order_created_at)
                      VALUES ($1, $2, $3, $4, $5, $6, 'new', $7, NOW())`,
                     [
                         user.id,
@@ -432,11 +531,15 @@ app.post('/cart/checkout', async (req, res) => {
 
     } catch (error) {
         if (error.code === 'STOCK_LIMIT') {
-            return res.status(409).json({ error: error.message });
+            return res.status(409).json({
+                error: error.message
+            });
         }
 
         if (error.code === 'TIME_CONFLICT') {
-            return res.status(409).json({ error: error.message });
+            return res.status(409).json({
+                error: error.message
+            });
         }
 
         if (error.code === '23P01') {
@@ -486,7 +589,11 @@ app.get('/profile', async (req, res) => {
             [req.session.user.id]
         );
 
-        res.render('profile', { title: 'Личный кабинет', orders });
+        res.render('profile', {
+            title: 'Личный кабинет',
+            orders
+        });
+
     } catch (error) {
         console.error('Ошибка загрузки личного кабинета:', error);
         res.status(500).send('Не удалось загрузить ваши заказы.');
@@ -507,6 +614,7 @@ app.post('/profile/orders/:id/delete', async (req, res) => {
         );
 
         res.redirect('/profile');
+
     } catch (error) {
         console.error('Ошибка удаления заказа:', error);
         res.status(500).send('Не удалось удалить заказ.');
@@ -522,7 +630,14 @@ app.get('/logout', (req, res) => {
 
 // Регистрация.
 app.post('/register', async (req, res) => {
-    const { name, surname, patronymic, login, email, password } = req.body;
+    const {
+        name,
+        surname,
+        patronymic,
+        login,
+        email,
+        password
+    } = req.body;
 
     try {
         const passwordHash = await hashPassword(password);
@@ -530,7 +645,14 @@ app.post('/register', async (req, res) => {
         await db.none(
             `INSERT INTO users(name, surname, patronymic, login, email, password)
              VALUES($1, $2, $3, $4, $5, $6)`,
-            [name, surname, patronymic || null, login, email, passwordHash]
+            [
+                name,
+                surname,
+                patronymic || null,
+                login,
+                email,
+                passwordHash
+            ]
         );
 
         res.status(200).json({
@@ -568,10 +690,15 @@ app.post('/auth', async (req, res) => {
             });
         }
 
-        const passwordCheck = await verifyPassword(password, user.password);
+        const passwordCheck = await verifyPassword(
+            password,
+            user.password
+        );
 
         if (!passwordCheck.valid) {
-            return res.status(400).json({ error: 'Неверный пароль.' });
+            return res.status(400).json({
+                error: 'Неверный пароль.'
+            });
         }
 
         if (passwordCheck.needsRehash) {
@@ -597,7 +724,9 @@ app.post('/auth', async (req, res) => {
 
     } catch (error) {
         console.error('Ошибка авторизации:', error);
-        res.status(500).json({ error: 'Ошибка сервера при авторизации.' });
+        res.status(500).json({
+            error: 'Ошибка сервера при авторизации.'
+        });
     }
 });
 
@@ -670,6 +799,7 @@ app.post('/admin/orders/:orderId/confirm', requireAdmin, async (req, res) => {
         );
 
         res.redirect('/admin?status=confirmed');
+
     } catch (e) {
         console.error(e);
         res.status(500).send('Не удалось подтвердить заказ.');
@@ -681,7 +811,9 @@ app.post('/admin/orders/:orderId/cancel', requireAdmin, async (req, res) => {
     const reason = (req.body.reason || '').trim();
 
     if (!reason) {
-        return res.status(400).send('Для отмены заказа необходимо указать причину.');
+        return res.status(400).send(
+            'Для отмены заказа необходимо указать причину.'
+        );
     }
 
     try {
@@ -693,6 +825,7 @@ app.post('/admin/orders/:orderId/cancel', requireAdmin, async (req, res) => {
         );
 
         res.redirect('/admin?status=cancelled');
+
     } catch (e) {
         console.error(e);
         res.status(500).send('Не удалось отменить заказ.');
@@ -760,78 +893,103 @@ app.get('/admin/products/:id/edit', requireAdmin, async (req, res) => {
 });
 
 // Сохранение товара или услуги.
-app.post('/admin/products/save', requireAdmin, async (req, res) => {
-    const {
-        id,
-        name,
-        description,
-        price,
-        image,
-        category_id,
-        duration_minutes,
-        stock_quantity
-    } = req.body;
+app.post(
+    '/admin/products/save',
+    requireAdmin,
+    uploadServiceImage.single('image'),
+    async (req, res) => {
+        const {
+            id,
+            name,
+            description,
+            price,
+            category_id,
+            duration_minutes,
+            stock_quantity
+        } = req.body;
 
-    const stock = Number(stock_quantity);
+        const stock = Number(stock_quantity);
 
-    if (
-        !name?.trim() ||
-        !description?.trim() ||
-        !Number.isFinite(Number(price)) ||
-        Number(price) < 0 ||
-        !category_id ||
-        !Number.isFinite(Number(duration_minutes)) ||
-        Number(duration_minutes) <= 0 ||
-        !Number.isInteger(stock) ||
-        stock < 0
-    ) {
-        return res.status(400).send(
-            'Проверьте поля: название, описание, цена, категория, длительность и остаток должны быть заполнены корректно.'
-        );
-    }
-
-    try {
-        if (id) {
-            await db.none(
-                `UPDATE services
-                 SET name=$1, description=$2, price=$3, image=$4,
-                     category_id=$5, duration_minutes=$6, stock_quantity=$7
-                 WHERE id=$8`,
-                [
-                    name.trim(),
-                    description.trim(),
-                    Number(price),
-                    image || null,
-                    Number(category_id),
-                    Number(duration_minutes),
-                    stock,
-                    Number(id)
-                ]
-            );
-        } else {
-            await db.none(
-                `INSERT INTO services
-                 (name, description, price, image, category_id, duration_minutes, stock_quantity)
-                 VALUES($1, $2, $3, $4, $5, $6, $7)`,
-                [
-                    name.trim(),
-                    description.trim(),
-                    Number(price),
-                    image || null,
-                    Number(category_id),
-                    Number(duration_minutes),
-                    stock
-                ]
+        if (
+            !name?.trim() ||
+            !description?.trim() ||
+            !Number.isFinite(Number(price)) ||
+            Number(price) <= 0 ||
+            !category_id ||
+            !Number.isFinite(Number(duration_minutes)) ||
+            Number(duration_minutes) <= 0 ||
+            !Number.isInteger(stock) ||
+            stock <= 0
+        ) {
+            return res.status(400).send(
+                'Проверьте поля: название, описание, цена, категория, длительность и остаток должны быть заполнены корректно.'
             );
         }
 
-        res.redirect('/admin/products');
+        if (!id && !req.file) {
+            return res.status(400).send(
+                'Для новой услуги необходимо выбрать фотографию.'
+            );
+        }
 
-    } catch (e) {
-        console.error(e);
-        res.status(500).send('Не удалось сохранить позицию.');
+        try {
+            let image = req.file
+                ? `/uploads/services/${req.file.filename}`
+                : null;
+
+            if (id) {
+                if (!image) {
+                    const current = await db.oneOrNone(
+                        'SELECT image FROM services WHERE id = $1',
+                        [Number(id)]
+                    );
+
+                    image = current?.image || null;
+                }
+
+                await db.none(
+                    `UPDATE services
+                     SET name=$1, description=$2, price=$3, image=$4,
+                         category_id=$5, duration_minutes=$6, stock_quantity=$7
+                     WHERE id=$8`,
+                    [
+                        name.trim(),
+                        description.trim(),
+                        Number(price),
+                        image || null,
+                        Number(category_id),
+                        Number(duration_minutes),
+                        stock,
+                        Number(id)
+                    ]
+                );
+
+            } else {
+                await db.none(
+                    `INSERT INTO services
+                     (name, description, price, image, category_id,
+                      duration_minutes, stock_quantity)
+                     VALUES($1, $2, $3, $4, $5, $6, $7)`,
+                    [
+                        name.trim(),
+                        description.trim(),
+                        Number(price),
+                        image || null,
+                        Number(category_id),
+                        Number(duration_minutes),
+                        stock
+                    ]
+                );
+            }
+
+            res.redirect('/admin/products');
+
+        } catch (e) {
+            console.error(e);
+            res.status(500).send('Не удалось сохранить позицию.');
+        }
     }
-});
+);
 
 // Удаление товара или услуги.
 app.post('/admin/products/:id/delete', requireAdmin, async (req, res) => {
@@ -865,16 +1023,24 @@ app.post('/admin/categories/add', requireAdmin, async (req, res) => {
     const name = (req.body.name || '').trim();
 
     if (!name) {
-        return res.status(400).send('Название категории обязательно.');
+        return res.status(400).send(
+            'Название категории обязательно.'
+        );
     }
 
     try {
-        await db.none('INSERT INTO categories(name) VALUES($1)', [name]);
+        await db.none(
+            'INSERT INTO categories(name) VALUES($1)',
+            [name]
+        );
+
         res.redirect('/admin/products');
 
     } catch (e) {
         if (e.code === '23505') {
-            return res.status(400).send('Такая категория уже существует.');
+            return res.status(400).send(
+                'Такая категория уже существует.'
+            );
         }
 
         console.error(e);
@@ -909,9 +1075,49 @@ app.post('/admin/categories/:id/delete', requireAdmin, async (req, res) => {
     }
 });
 
-// Добавляем поле остатка, если его ещё нет, и запускаем сервер.
+// Понятные сообщения об ошибках загрузки файла.
+app.use((err, req, res, next) => {
+    if (err instanceof multer.MulterError) {
+        const message = err.code === 'LIMIT_FILE_SIZE'
+            ? 'Файл слишком большой. Максимальный размер — 5 МБ.'
+            : 'Не удалось загрузить фотографию.';
+
+        return res.status(400).send(message);
+    }
+
+    if (err) {
+        console.error(err);
+        return res.status(400).send(
+            err.message || 'Ошибка при обработке запроса.'
+        );
+    }
+
+    next();
+});
+
+// Добавляем поле остатка, если его ещё нет,
+// обновляем ограничения и запускаем сервер.
 db.none(
-    'ALTER TABLE services ADD COLUMN IF NOT EXISTS stock_quantity INTEGER NOT NULL DEFAULT 5 CHECK (stock_quantity >= 0)'
+    `ALTER TABLE services
+       ADD COLUMN IF NOT EXISTS stock_quantity INTEGER NOT NULL DEFAULT 5;
+
+     ALTER TABLE services
+       DROP CONSTRAINT IF EXISTS services_price_check;
+
+     ALTER TABLE services
+       DROP CONSTRAINT IF EXISTS services_stock_quantity_check;
+
+     ALTER TABLE services
+       DROP CONSTRAINT IF EXISTS services_price_positive_check;
+
+     ALTER TABLE services
+       DROP CONSTRAINT IF EXISTS services_stock_positive_check;
+
+     ALTER TABLE services
+       ADD CONSTRAINT services_price_positive_check CHECK (price > 0);
+
+     ALTER TABLE services
+       ADD CONSTRAINT services_stock_positive_check CHECK (stock_quantity > 0)`
 )
     .then(() => {
         app.listen(PORT, () => {
@@ -919,6 +1125,9 @@ db.none(
         });
     })
     .catch(error => {
-        console.error('Не удалось подготовить поле остатка услуг:', error);
+        console.error(
+            'Не удалось подготовить поле остатка услуг:',
+            error
+        );
         process.exit(1);
     });
